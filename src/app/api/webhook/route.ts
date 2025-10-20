@@ -8,21 +8,34 @@ import crypto from 'crypto';
  * Verify GitHub webhook signature
  */
 function verifySignature(payload: string, signature: string | null): boolean {
-  if (!signature) {
-    console.warn('⚠️ No signature provided, skipping verification');
-    return true; // Allow for now, but log warning
+  const secret = process.env.GITHUB_WEBHOOK_SECRET;
+  
+  // In production, webhook secret is REQUIRED
+  if (process.env.NODE_ENV === 'production' && !secret) {
+    console.error('❌ GITHUB_WEBHOOK_SECRET is required in production!');
+    return false;
+  }
+  
+  // Allow skipping verification in development only
+  if (!secret) {
+    console.warn('⚠️ No webhook secret configured (development mode)');
+    return true;
   }
 
-  const secret = process.env.GITHUB_WEBHOOK_SECRET;
-  if (!secret) {
-    console.warn('⚠️ No webhook secret configured, skipping verification');
-    return true;
+  if (!signature) {
+    console.error('❌ No signature provided by GitHub');
+    return false;
   }
 
   const hmac = crypto.createHmac('sha256', secret);
   const digest = 'sha256=' + hmac.update(payload).digest('hex');
   
-  return crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(digest));
+  try {
+    return crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(digest));
+  } catch (error) {
+    console.error('❌ Signature verification failed:', error);
+    return false;
+  }
 }
 
 /**
