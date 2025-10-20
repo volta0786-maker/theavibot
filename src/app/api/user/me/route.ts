@@ -29,6 +29,17 @@ export async function GET(request: NextRequest) {
     // Get user's installations
     const installations = await getAccountInstallations(session.userId);
 
+    console.log('📊 Dashboard data for user:', {
+      userId: session.userId,
+      login: session.login,
+      installationCount: installations.length,
+      installations: installations.map(i => ({
+        id: i.installationId,
+        account: i.accountLogin,
+        repos: i.repositories.length,
+      })),
+    });
+
     return NextResponse.json({
       user: {
         id: session.userId,

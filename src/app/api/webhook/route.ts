@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
 
       if (action === 'created') {
         // Save new installation
-        await saveInstallation({
+        const installationData = {
           installationId: installation.id,
           accountId: installation.account.id,
           accountLogin: installation.account.login,
@@ -37,9 +37,16 @@ export async function POST(request: NextRequest) {
           repositories: repositories?.map((r: any) => r.full_name) || [],
           createdAt: Date.now(),
           updatedAt: Date.now(),
-        });
+        };
+        
+        await saveInstallation(installationData);
 
-        console.log(`Installation created: ${installation.id} for ${installation.account.login}`);
+        console.log('✅ Installation created and saved:', {
+          installationId: installation.id,
+          accountId: installation.account.id,
+          accountLogin: installation.account.login,
+          repoCount: installationData.repositories.length,
+        });
 
         return NextResponse.json({ success: true, message: 'Installation saved' });
       }

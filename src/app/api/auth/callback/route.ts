@@ -34,6 +34,11 @@ export async function GET(request: NextRequest) {
     // Get user info
     const userInfo = await getUserInfo(accessToken);
 
+    console.log('🔐 User logged in:', {
+      id: userInfo.id,
+      login: userInfo.login,
+    });
+
     // Save user session
     const session = {
       userId: userInfo.id,
@@ -47,6 +52,8 @@ export async function GET(request: NextRequest) {
     };
 
     await saveUserSession(session);
+    
+    console.log('✅ Session saved for user:', userInfo.id);
 
     // Set session cookie
     const cookieStore = await cookies();
