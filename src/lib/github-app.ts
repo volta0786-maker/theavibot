@@ -143,8 +143,11 @@ export function getAuthorizationUrl(state?: string): string {
   
   // Force production URL if not in development
   if (typeof window !== 'undefined' && window.location.hostname !== 'localhost') {
-    baseUrl = `https://${window.location.hostname}`;
+    baseUrl = `${window.location.protocol}//${window.location.host}`;
   }
+  
+  // Ensure no trailing slash
+  baseUrl = baseUrl.replace(/\/$/, '');
   
   const redirectUri = `${baseUrl}/api/auth/callback`;
   
