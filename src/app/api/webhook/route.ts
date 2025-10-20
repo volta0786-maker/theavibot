@@ -2,6 +2,28 @@ import { NextRequest, NextResponse } from 'next/server';
 import { reviewPullRequest, handleMention } from '@/lib/reviewer-v2';
 import { saveInstallation, deleteInstallation, getInstallation, incrementReviewCount } from '@/lib/storage';
 import { isAppConfigured } from '@/lib/github-app';
+import crypto from 'crypto';
+
+/**
+ * Verify GitHub webhook signature
+ */
+function verifySignature(payload: string, signature: string | null): boolean {
+  if (!signature) {
+    console.warn('⚠️ No signature provided, skipping verification');
+    return true; // Allow for now, but log warning
+  }
+
+  const secret = process.env.GITHUB_WEBHOOK_SECRET;
+  if (!secret) {
+    console.warn('⚠️ No webhook secret configured, skipping verification');
+    return true;
+  }
+
+  const hmac = crypto.createHmac('sha256', secret);
+  const digest = 'sha256=' + hmac.update(payload).digest('hex');
+  
+  return crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(digest));
+}
 
 /**
  * GitHub App webhook handler
@@ -9,19 +31,37 @@ import { isAppConfigured } from '@/lib/github-app';
  */
 export async function POST(request: NextRequest) {
   try {
+    console.log('🔔 Webhook received!');
+    
     // Check if GitHub App is configured
     if (!isAppConfigured()) {
+      console.error('❌ GitHub App not configured');
       return NextResponse.json(
         { error: 'GitHub App not configured' },
         { status: 500 }
       );
     }
 
+    // Get the raw body for signature verification
+    const rawBody = await request.text();
+    const signature = request.headers.get('x-hub-signature-256');
+    
+    // Verify signature
+    if (!verifySignature(rawBody, signature)) {
+      console.error('❌ Invalid webhook signature');
+      return NextResponse.json(
+        { error: 'Invalid signature' },
+        { status: 401 }
+      );
+    }
+
+    // Parse payload
+    const payload = JSON.parse(rawBody);
+    
     // Get event type and payload
     const event = request.headers.get('x-github-event');
-    const payload = await request.json();
 
-    console.log(`Received GitHub event: ${event}`);
+    console.log(`✅ Received GitHub event: ${event}`);
 
     // Handle installation events
     if (event === 'installation') {
