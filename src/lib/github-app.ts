@@ -138,8 +138,21 @@ export function getAuthorizationUrl(state?: string): string {
     throw new Error('GitHub App not configured');
   }
   
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  // Use environment variable or fallback to localhost for development
+  let baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  
+  // Force production URL if not in development
+  if (typeof window !== 'undefined' && window.location.hostname !== 'localhost') {
+    baseUrl = `https://${window.location.hostname}`;
+  }
+  
   const redirectUri = `${baseUrl}/api/auth/callback`;
+  
+  // Debug logging
+  console.log('🔍 OAuth Debug:');
+  console.log('  NEXT_PUBLIC_APP_URL:', process.env.NEXT_PUBLIC_APP_URL);
+  console.log('  baseUrl:', baseUrl);
+  console.log('  redirectUri:', redirectUri);
   
   const params = new URLSearchParams({
     client_id: CLIENT_ID,
